@@ -1,7 +1,7 @@
 // ==UserScript==
-// @name              全网VIP视频免费解析去广告【最新3.2】
+// @name              全网VIP视频免费解析去广告
 // @namespace         video_vip
-// @version           3.2.12
+// @version           3.2.11.1
 // @description       全网VIP视频免费破解去广告，支持爱奇艺、腾讯、优酷、芒果、哔哩哔哩等主流视频网站VIP视频解析，适配桌面端和移动端【脚本长期维护更新，完全免费，无广告，仅限学习交流！】
 // @license           GPL-3.0 License
 // @icon              https://cdn.jsdmirror.com/gh/88lin/picx-images-hosting@master/favicon.67xwxgc03y.svg
@@ -59,8 +59,6 @@
 // @compatible        firefox
 // @compatible        chrome
 // @compatible        opera safari edge
-// @downloadURL https://cdn.jsdmirror.com/gh/88lin/video_vip@main/video_vip.user.js
-// @updateURL https://cdn.jsdmirror.com/gh/88lin/video_vip@main/video_vip.user.js
 // ==/UserScript==
 
 // Safari 的 Userscripts 使用异步 GM API，Tampermonkey 也支持旧版 GM_* API。
@@ -229,6 +227,7 @@ const superVip = (function () {
             (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1),
         currentPlayerNode: null,
         vipBoxId: 'vip_jx_box' + Math.ceil(Math.random() * 100000000),
+        vipBoxRightGap: 18, // 拖到右侧时避开滚动条（px）
         iframeWrapperClass: 'vip_jx_iframe_wrapper',
         flag: "flag_vip",
         autoPlayerKey: "auto_player_key" + window.location.host,
@@ -1091,13 +1090,16 @@ const superVip = (function () {
 
         async generateElement(container) {
             await scriptManager.addStyle(`
-                        #${_CONFIG_.vipBoxId} {cursor:pointer; position:fixed; top:120px; left:0px; z-index:2147483647; text-align:left; display:block !important; visibility:visible !important; opacity:1 !important; pointer-events:auto !important; font-family:-apple-system,BlinkMacSystemFont,"Microsoft YaHei","Segoe UI",sans-serif;}
+                        #${_CONFIG_.vipBoxId} {cursor:pointer; position:fixed; --vip-y:68%; left:0; z-index:2147483647; text-align:left; display:block !important; visibility:visible !important; opacity:1 !important; pointer-events:auto !important; font-family:-apple-system,BlinkMacSystemFont,"Microsoft YaHei","Segoe UI",sans-serif;}
+                        /* 按钮和菜单按相同比例定位，靠近底部时菜单会更多地向上展开。 */
+                        #${_CONFIG_.vipBoxId}, #${_CONFIG_.vipBoxId} .vip_list {top:var(--vip-y); transform:translateY(calc(-1 * var(--vip-y)));}
                         #${_CONFIG_.vipBoxId} .img_box{width:32px; height:32px;line-height:32px;text-align:center;color:#fff7ed !important;background:#334155;border:1px solid rgba(255,255,255,.18);box-shadow:0 5px 16px rgba(2,8,23,.3),inset 0 1px 0 rgba(255,255,255,.16);margin:3px 0px;border-radius:9px !important;}
                         #${_CONFIG_.vipBoxId} .vip_icon > .img_box{background:#6d28d9;border-color:#a78bfa;box-shadow:0 5px 16px rgba(109,40,217,.34),inset 0 1px 0 rgba(255,255,255,.18);}
                         #${_CONFIG_.vipBoxId} #vip_auto{color:#f5f3ff !important;background:#4338ca;border-color:#a5b4fc;box-shadow:0 5px 16px rgba(67,56,202,.3),inset 0 1px 0 rgba(255,255,255,.18);}
                         #${_CONFIG_.vipBoxId} #vip_reload{color:#fff1f2 !important;background:#be123c;border-color:#fda4af;box-shadow:0 5px 16px rgba(190,18,60,.28),inset 0 1px 0 rgba(255,255,255,.18);}
                         #${_CONFIG_.vipBoxId} .vip_icon{position:relative;}
-                        #${_CONFIG_.vipBoxId} .vip_list {display:none; position:absolute; border-radius:10px; left:34px; top:-30px; text-align:center; background:#071827; border:1px solid #0ea5e9;box-shadow:0 12px 30px rgba(2,12,27,.5);padding:10px 0px; width:380px; max-height:420px; overflow-y:auto;}
+                        #${_CONFIG_.vipBoxId} .vip_list {display:none; position:absolute; border-radius:10px; left:100%; text-align:center; background:#071827; border:1px solid #0ea5e9;box-shadow:0 12px 30px rgba(2,12,27,.5);padding:10px 0px; width:380px; max-height:min(420px, calc(100vh - 120px)); overflow-y:auto;}
+                        #${_CONFIG_.vipBoxId}.vip_on_right .vip_list {right:100%; left:auto;}
                         #${_CONFIG_.vipBoxId} .vip_repo_btn{position:absolute; top:8px; right:10px; display:inline-flex; align-items:center; justify-content:center; height:24px; padding:0 10px; border-radius:999px; border:1px solid rgba(125,211,252,.72); background:#e0f2fe; color:#082f49; font-size:11px; font-weight:700; line-height:24px; cursor:pointer; user-select:none; box-shadow:0 3px 8px rgba(14,165,233,.24); transition:background .18s ease,color .18s ease,border-color .18s ease,transform .18s ease;}
                         #${_CONFIG_.vipBoxId} .vip_repo_btn:hover{background:#38bdf8; color:#ffffff; border-color:#bae6fd; transform:translateY(-1px);}
                         #${_CONFIG_.vipBoxId} .vip_repo_btn:focus-visible{outline:2px solid #fef08a; outline-offset:2px;}
@@ -1120,7 +1122,7 @@ const superVip = (function () {
                         #${_CONFIG_.vipBoxId} .vip_list::-webkit-scrollbar-track{box-shadow:inset 0 0 6px rgba(0, 0, 0, 0.2); background:#03111f;}
                         #${_CONFIG_.vipBoxId} li.selected{color:#ffffff; border:1px solid #7dd3fc; background:#075985;}
                         @media (max-width: 520px) {
-                            #${_CONFIG_.vipBoxId} .vip_list {left:38px; top:-30px; width:calc(100vw - 48px); max-width:360px; max-height:70vh; box-sizing:border-box;}
+                            #${_CONFIG_.vipBoxId} .vip_list {width:calc(100vw - ${_CONFIG_.vipBoxRightGap}px - 42px); max-width:360px; max-height:min(70vh, calc(100vh - 100px)); box-sizing:border-box;}
                             #${_CONFIG_.vipBoxId} .vip_list li{width:calc(50% - 14px); line-height:28px; font-size:13px;}
                             #${_CONFIG_.vipBoxId} .vip_list ul{padding-left:8px;}
                             #${_CONFIG_.vipBoxId} .vip_list h3{font-size:14px !important; padding:4px 0px !important;}
@@ -1279,29 +1281,17 @@ const superVip = (function () {
                 }
                 e.preventDefault()
                 vipBox.css("cursor", "move");
-                const positionDiv = $(this).offset();
-                let distenceX = e.pageX - positionDiv.left;
-                let distenceY = e.pageY - positionDiv.top;
+                const rect = this.getBoundingClientRect();
+                const offsetLeft = e.clientX - rect.left;
+                const offsetTop = e.clientY - rect.top;
 
                 $(document).mousemove(function (e) {
-                    let x = e.pageX - distenceX;
-                    let y = e.pageY - distenceY;
-                    const windowWidth = $(window).width();
-                    const windowHeight = $(window).height();
-
-                    if (x < 0) {
-                        x = 0;
-                    } else if (x > windowWidth - vipBox.outerWidth(true) - 100) {
-                        x = windowWidth - vipBox.outerWidth(true) - 100;
-                    }
-
-                    if (y < 0) {
-                        y = 0;
-                    } else if (y > windowHeight - vipBox.outerHeight(true)) {
-                        y = windowHeight - vipBox.outerHeight(true);
-                    }
-                    vipBox.css("left", x);
-                    vipBox.css("top", y);
+                    const maxLeft = $(window).width() - rect.width;
+                    const maxTop = Math.max(1, $(window).height() - rect.height);
+                    const left = Math.max(0, Math.min(maxLeft - _CONFIG_.vipBoxRightGap, e.clientX - offsetLeft));
+                    const y = Math.max(0, Math.min(1, (e.clientY - offsetTop) / maxTop));
+                    vipBox.css({left, "--vip-y": `${y * 100}%`});
+                    vipBox.toggleClass("vip_on_right", left > maxLeft / 2);
                 });
                 $(document).mouseup(function () {
                     $(document).off('mousemove');
